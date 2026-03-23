@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị - Địa điểm Kon Tum</title>
+    <link rel="icon" type="image/png" href="https://fc.kontumplus.com/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { primary: '#ed1c24' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .nav-item.active {
+            background-color: #ed1c24;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 antialiased h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-gray-900 text-white flex flex-col hidden md:flex">
+        <div class="h-16 flex items-center px-6 border-b border-gray-800 gap-3">
+            <img src="https://fc.kontumplus.com/favicon.png" class="w-8 h-8 rounded bg-white p-0.5" alt="Logo">
+            <span class="font-bold tracking-wider uppercase text-sm">Admin Panel</span>
+        </div>
+
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <a href="#" data-target="dashboard"
+                class="nav-item active flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors hover:bg-gray-800 hover:text-white">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                Dashboard
+            </a>
+            <a href="#" data-target="users"
+                class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 font-medium transition-colors hover:bg-gray-800 hover:text-white">
+                <i class="fa-solid fa-users w-5 text-center"></i>
+                Người dùng
+            </a>
+            <a href="#" data-target="places"
+                class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 font-medium transition-colors hover:bg-gray-800 hover:text-white">
+                <i class="fa-solid fa-map-location-dot w-5 text-center"></i>
+                Duyệt địa điểm
+                <span class="ml-auto bg-primary text-xs w-5 h-5 flex items-center justify-center rounded-full"
+                    id="pendingCounter">0</span>
+            </a>
+            <a href="#" data-target="categories"
+                class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 font-medium transition-colors hover:bg-gray-800 hover:text-white">
+                <i class="fa-solid fa-tags w-5 text-center"></i>
+                Danh mục
+            </a>
+            <a href="#" data-target="feedbacks"
+                class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 font-medium transition-colors hover:bg-gray-800 hover:text-white">
+                <i class="fa-solid fa-envelope-open-text w-5 text-center"></i>
+                Phản hồi
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-gray-800">
+            <button id="logoutBtn"
+                class="flex items-center gap-3 px-4 py-2 w-full text-left text-gray-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-right-from-bracket w-5 text-center"></i>
+                Đăng xuất
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+
+        <!-- Top bar -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 lg:px-8">
+            <h2 class="text-xl font-bold text-gray-800" id="sectionTitle">Tổng quan Hệ thống</h2>
+            <div class="flex items-center gap-4">
+                <span class="text-sm font-medium text-gray-600" id="adminName">Xin chào, Admin</span>
+                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white">
+                    <i class="fa-solid fa-user-shield text-sm"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content scrollable -->
+        <div class="flex-1 overflow-y-auto p-6 lg:p-8 bg-gray-50 relative">
+
+            <!-- Login Overlay -->
+            <div id="adminLoginOverlay" class="absolute inset-0 z-50 bg-gray-100 flex items-center justify-center"
+                style="display:none;">
+                <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-sm">
+                    <div class="text-center mb-6">
+                        <img src="https://fc.kontumplus.com/favicon.png" class="w-16 h-16 mx-auto rounded-xl mb-4"
+                            alt="Logo">
+                        <h2 class="text-2xl font-bold">Admin Login</h2>
+                    </div>
+                    <form id="adminLoginForm" class="space-y-4">
+                        <input type="text" id="adminUsername" placeholder="Tên đăng nhập"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-primary"
+                            required>
+                        <input type="password" id="adminPassword" placeholder="Mật khẩu"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-primary"
+                            required>
+                        <button type="submit"
+                            class="w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-lg transition-colors">Đăng
+                            Nhập Cổng Quản Trị</button>
+                    </form>
+                    <p id="adminLoginError" class="text-red-500 text-sm mt-3 text-center hidden"></p>
+                </div>
+            </div>
+
+            <!-- TAB: Dashboard -->
+            <section id="tab-dashboard" class="tab-content active">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center gap-4">
+                        <div
+                            class="w-12 h-12 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 font-medium">Tổng người dùng</p>
+                            <h3 class="text-2xl font-bold" id="statUsers">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center gap-4">
+                        <div
+                            class="w-12 h-12 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 font-medium">Địa điểm chờ duyệt</p>
+                            <h3 class="text-2xl font-bold" id="statPending">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center gap-4">
+                        <div
+                            class="w-12 h-12 rounded-full bg-purple-50 text-purple-500 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-comments"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 font-medium">Tổng Đánh giá</p>
+                            <h3 class="text-2xl font-bold" id="statReviews">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div
+                        class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col p-8 text-center text-gray-500 justify-center">
+                        <i class="fa-solid fa-chart-line text-4xl mb-4 text-gray-300"></i>
+                        <h3 class="text-lg font-bold text-gray-800">Biểu đồ tổng quan</h3>
+                        <p>Tính năng vẽ biểu đồ sẽ được cập nhật trong phiên bản tới.</p>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col p-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4"><i
+                                class="fa-solid fa-bullhorn text-purple-500 mr-2"></i>Đẩy thông báo hệ thống</h3>
+                        <div class="flex flex-col gap-3">
+                            <textarea id="adminNotifContent" rows="3"
+                                placeholder="Nhập nội dung thông báo muốn gửi đến tất cả người dùng..."
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-primary resize-none"></textarea>
+                            <button id="btnAdminPushNotif"
+                                class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2.5 rounded-lg transition-colors w-full self-end">Gửi
+                                thông báo</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Users -->
+            <section id="tab-users" class="tab-content">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <h3 class="font-bold text-gray-800">Danh sách người dùng</h3>
+                    </div>
+                    <div class="p-0 overflow-x-auto">
+                        <table class="w-full text-left text-sm whitespace-nowrap">
+                            <thead class="bg-gray-100 text-gray-500 uppercase text-xs">
+                                <tr>
+                                    <th class="px-6 py-3 font-medium">User</th>
+                                    <th class="px-6 py-3 font-medium">Điểm</th>
+                                    <th class="px-6 py-3 font-medium">Ngày tham gia</th>
+                                    <th class="px-6 py-3 font-medium">Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody" class="divide-y divide-gray-100">
+                                <!-- JS rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Places -->
+            <section id="tab-places" class="tab-content">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <h3 class="font-bold text-gray-800">Danh sách chờ duyệt</h3>
+                    </div>
+                    <div class="p-6">
+                        <div id="pendingPlacesList" class="space-y-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
+                            <!-- JS items here -->
+                            <p class="text-gray-400 text-sm text-center py-4 col-span-full">Chưa có địa điểm mới nào cần
+                                duyệt.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Categories -->
+            <section id="tab-categories" class="tab-content">
+                <div class="flex flex-col xl:flex-row gap-6">
+                    <div class="w-full xl:w-1/3 bg-white rounded-xl shadow-sm border border-gray-100 p-6 h-fit">
+                        <h3 class="font-bold text-gray-800 mb-4">Thêm Danh Mục Mới</h3>
+                        <form id="addCategoryForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Tên danh mục</label>
+                                <input type="text" id="catName" placeholder="Vd: Quán nhậu"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-primary"
+                                    required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Slug URL</label>
+                                <input type="text" id="catSlug" placeholder="Vd: quan-nhau"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-primary"
+                                    required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">FontAwesome Icon</label>
+                                <input type="text" id="catIcon" placeholder="Vd: beer-mug-empty"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-primary"
+                                    required>
+                            </div>
+                            <button type="submit"
+                                class="w-full bg-primary hover:bg-red-700 text-white font-bold py-2 rounded-lg transition-colors">Thêm</button>
+                        </form>
+                    </div>
+                    <div class="w-full xl:w-2/3 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <table class="w-full text-left text-sm whitespace-nowrap">
+                            <thead class="bg-gray-100 text-gray-500 uppercase text-xs">
+                                <tr>
+                                    <th class="px-6 py-3 font-medium">Icon</th>
+                                    <th class="px-6 py-3 font-medium">Tên DM</th>
+                                    <th class="px-6 py-3 font-medium">Slug</th>
+                                    <th class="px-6 py-3 font-medium text-right">Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoriesTableBody" class="divide-y divide-gray-100">
+                                <!-- JS rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: Feedbacks -->
+            <section id="tab-feedbacks" class="tab-content">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <h3 class="font-bold text-gray-800">Ý kiến phản hồi / Báo cáo</h3>
+                    </div>
+                    <div class="p-6">
+                        <div id="feedbacksList" class="space-y-4 grid grid-cols-1 gap-4">
+                            <!-- JS items here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Admin JS -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const API_URL = 'https://local.kontumplus.com/api';
+            let adminUser = JSON.parse(localStorage.getItem('admin_vtkt')) || null;
+
+            const loginOverlay = document.getElementById('adminLoginOverlay');
+            const loginForm = document.getElementById('adminLoginForm');
+            const errorMsg = document.getElementById('adminLoginError');
+
+            if (!adminUser || adminUser.is_admin != 1) {
+                loginOverlay.style.display = 'flex';
+            } else {
+                initDashboard();
+            }
+
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const user = document.getElementById('adminUsername').value;
+                const pass = document.getElementById('adminPassword').value;
+
+                try {
+                    const res = await fetch(`${API_URL}/auth.php`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'login', username: user, password: pass })
+                    });
+                    const data = await res.json();
+
+                    if (data.status === 'success' && data.user.is_admin == 1) {
+                        localStorage.setItem('admin_vtkt', JSON.stringify(data.user));
+                        adminUser = data.user;
+                        loginOverlay.style.display = 'none';
+                        initDashboard();
+                    } else {
+                        errorMsg.textContent = "Sai tài khoản hoặc không đủ quyền!";
+                        errorMsg.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    errorMsg.textContent = "Lỗi máy chủ.";
+                    errorMsg.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.removeItem('admin_vtkt');
+                window.location.reload();
+            });
+
+            // Tabs Logic
+            const navItems = document.querySelectorAll('.nav-item');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            navItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = item.getAttribute('data-target');
+
+                    navItems.forEach(nav => {
+                        nav.classList.remove('active', 'bg-primary', 'text-white');
+                        nav.classList.add('text-gray-300');
+                    });
+
+                    item.classList.add('active', 'bg-primary', 'text-white');
+                    item.classList.remove('text-gray-300');
+
+                    tabContents.forEach(tab => tab.classList.remove('active'));
+                    document.getElementById('tab-' + targetId).classList.add('active');
+
+                    document.getElementById('sectionTitle').textContent = item.textContent.trim();
+
+                    // Route Load Data
+                    if (targetId === 'users') loadUsers();
+                    else if (targetId === 'places') loadPendingPlaces();
+                    else if (targetId === 'categories') loadCategories();
+                    else if (targetId === 'feedbacks') loadFeedbacks();
+                    else if (targetId === 'dashboard') loadStats();
+                });
+            });
+
+            async function initDashboard() {
+                document.getElementById('adminName').textContent = 'Xin chào, ' + adminUser.fullname;
+                loadStats();
+                loadPendingPlaces(); // to update notification badge
+            }
+
+            async function loadStats() {
+                try {
+                    const res = await fetch(`${API_URL}/admin.php?action=dashboard_stats&admin_id=${adminUser.id}`);
+                    const stats = await res.json();
+                    document.getElementById('statUsers').textContent = stats.users || 0;
+                    document.getElementById('statPending').textContent = stats.pending_places || 0;
+                    document.getElementById('pendingCounter').textContent = stats.pending_places || 0;
+                    document.getElementById('statReviews').textContent = stats.reviews || 0;
+                } catch (e) { }
+            }
+
+            async function loadUsers() {
+                try {
+                    const res = await fetch(`${API_URL}/admin.php?action=users_list&admin_id=${adminUser.id}`);
+                    const users = await res.json();
+                    const tBody = document.getElementById('usersTableBody');
+                    tBody.innerHTML = '';
+                    users.forEach(u => {
+                        const tr = document.createElement('tr');
+                        tr.className = 'hover:bg-gray-50';
+                        tr.innerHTML = `
+                            <td class="px-6 py-4 flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-gray-200 overflow-hidden"><img src="https://ui-avatars.com/api/?name=${u.fullname}&background=random" class="w-full h-full object-cover"></div>
+                                <div>
+                                    <div class="font-medium text-gray-900">${u.fullname}</div>
+                                    <div class="text-xs text-gray-500">@${u.username}</div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 font-bold text-orange-500">${u.points} ★</td>
+                            <td class="px-6 py-4 text-gray-500">${u.created_at.split(' ')[0]}</td>
+                            <td class="px-6 py-4">
+                                <button onclick="deleteUser(${u.id})" class="text-red-500 hover:text-red-700 bg-red-50 px-3 py-1 rounded text-xs font-medium transition-colors">Khoá/Xoá</button>
+                            </td>
+                        `;
+                        tBody.appendChild(tr);
+                    });
+                } catch (e) { }
+            }
+
+            async function loadPendingPlaces() {
+                try {
+                    const res = await fetch(`${API_URL}/admin.php?action=pending_places&admin_id=${adminUser.id}`);
+                    const places = await res.json();
+                    const list = document.getElementById('pendingPlacesList');
+                    document.getElementById('pendingCounter').textContent = places.length;
+
+                    if (places.length === 0) {
+                        list.innerHTML = '<p class="text-gray-400 text-sm text-center py-4 col-span-full">Chưa có địa điểm mới nào cần duyệt.</p>';
+                        return;
+                    }
+
+                    list.innerHTML = '';
+                    places.forEach(p => {
+                        const item = document.createElement('div');
+                        item.className = 'border border-gray-200 bg-white p-4 rounded-xl shadow-sm flex flex-col h-full';
+                        item.innerHTML = `
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <span class="text-xs font-bold bg-primary/10 text-primary px-2 py-0.5 rounded uppercase mb-1 inline-block">${p.category}</span>
+                                    <h4 class="font-bold text-gray-900 text-lg leading-tight mb-1">${p.name}</h4>
+                                    <p class="text-sm text-gray-600 mb-1"><i class="fa-solid fa-location-dot w-4 text-center mt-1 text-gray-400"></i> ${p.address}</p>
+                                </div>
+                            </div>
+                            
+                            <p class="text-sm text-gray-500 italic mb-4 line-clamp-3 bg-gray-50 p-3 rounded flex-grow">${p.description || 'Không có mô tả'}</p>
+                            
+                            <div class="flex justify-between items-center mt-auto pt-3 border-t border-gray-100">
+                                <span class="text-xs text-gray-400"><i class="fa-solid fa-user mr-1"></i> ${p.author || 'Khách'}</span>
+                                <div class="flex gap-2">
+                                    <button onclick="updatePlaceStatus(${p.id}, 'approved')" class="bg-green-500 hover:bg-green-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-check mr-1"></i> Duyệt</button>
+                                    <button onclick="updatePlaceStatus(${p.id}, 'rejected')" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 px-4 py-1.5 rounded-lg text-sm font-medium transition-colors">Xoá</button>
+                                </div>
+                            </div>
+                        `;
+                        list.appendChild(item);
+                    });
+                } catch (e) { }
+            }
+
+            async function loadCategories() {
+                try {
+                    const res = await fetch(`${API_URL}/admin.php?action=categories_list&admin_id=${adminUser.id}`);
+                    const cats = await res.json();
+                    const tBody = document.getElementById('categoriesTableBody');
+                    tBody.innerHTML = '';
+                    cats.forEach(c => {
+                        const tr = document.createElement('tr');
+                        tr.className = 'hover:bg-gray-50';
+                        tr.innerHTML = `
+                            <td class="px-6 py-3"><div class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded text-gray-600"><i class="fa-solid fa-${c.icon}"></i></div></td>
+                            <td class="px-6 py-3 font-bold text-gray-800">${c.name}</td>
+                            <td class="px-6 py-3 text-gray-500">${c.slug}</td>
+                            <td class="px-6 py-3 text-right">
+                                <button onclick="deleteCategory(${c.id})" class="text-red-500 hover:text-red-700 bg-red-50 px-3 py-1 rounded text-xs font-medium transition-colors">Xoá</button>
+                            </td>
+                        `;
+                        tBody.appendChild(tr);
+                    });
+                } catch (e) { }
+            }
+
+            async function loadFeedbacks() {
+                try {
+                    const res = await fetch(`${API_URL}/admin.php?action=feedbacks_list&admin_id=${adminUser.id}`);
+                    const feedbacks = await res.json();
+                    const list = document.getElementById('feedbacksList');
+
+                    if (feedbacks.length === 0) {
+                        list.innerHTML = '<p class="text-gray-400 text-sm text-center py-4">Chưa có phản hồi nào.</p>';
+                        return;
+                    }
+
+                    list.innerHTML = '';
+                    feedbacks.forEach(f => {
+                        const isResolved = f.status === 'resolved';
+                        const item = document.createElement('div');
+                        item.className = `border p-5 rounded-xl shadow-sm bg-white ${isResolved ? 'border-gray-200' : 'border-orange-200 bg-orange-50/20'}`;
+                        item.innerHTML = `
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <div class="font-bold text-gray-800 ${isResolved ? '' : 'text-orange-800'}">${f.fullname || 'Người ẩn danh'} <span class="text-xs font-normal text-gray-500 ml-1">@${f.username || 'unknown'}</span></div>
+                                    <span class="text-xs text-gray-400">${f.created_at}</span>
+                                </div>
+                                <span class="text-xs px-2.5 py-1 rounded-full font-medium ${isResolved ? 'bg-gray-100 text-gray-600' : 'bg-orange-100 text-orange-700'}">${isResolved ? 'Đã xử lý' : 'Chờ xử lý'}</span>
+                            </div>
+                            <p class="text-gray-700 text-sm bg-gray-50 p-3 rounded border border-gray-100">${f.content}</p>
+                            ${!isResolved ? `
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="resolveFeedback(${f.id})" class="text-sm bg-gray-800 hover:bg-black text-white px-4 py-2 rounded-lg font-medium transition-colors"><i class="fa-solid fa-check mr-2"></i>Đánh dấu đã xử lý</button>
+                            </div>
+                            ` : ''}
+                        `;
+                        list.appendChild(item);
+                    });
+                } catch (e) { }
+            }
+
+            // Expose Globals
+            window.updatePlaceStatus = async function (id, status) {
+                if (!confirm(`Xác nhận ${status == 'approved' ? 'duyệt' : 'từ chối'} địa điểm này?`)) return;
+                const res = await fetch(`${API_URL}/admin.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'update_place_status', admin_id: adminUser.id, place_id: id, status: status })
+                });
+                const data = await res.json();
+                alert(data.message);
+                loadPendingPlaces();
+                loadStats();
+            }
+
+            window.deleteUser = async function (id) {
+                if (!confirm(`Xác nhận XOÁ vĩnh viễn người dùng này?`)) return;
+                const res = await fetch(`${API_URL}/admin.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete_user', admin_id: adminUser.id, user_id: id })
+                });
+                const data = await res.json();
+                alert(data.message);
+                loadUsers();
+                loadStats();
+            }
+
+            window.deleteCategory = async function (id) {
+                if (!confirm(`Xác nhận XOÁ danh mục này? Có thể ảnh hưởng tới các địa điểm đang chứa danh mục này!`)) return;
+                const res = await fetch(`${API_URL}/admin.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete_category', admin_id: adminUser.id, category_id: id })
+                });
+                const data = await res.json();
+                alert(data.message);
+                loadCategories();
+            }
+
+            window.resolveFeedback = async function (id) {
+                const res = await fetch(`${API_URL}/admin.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'resolve_feedback', admin_id: adminUser.id, feedback_id: id })
+                });
+                const data = await res.json();
+                alert("Đã chuyển trạng thái phản hồi sang Hoàn tất.");
+                loadFeedbacks();
+            }
+
+            // Handle Push Notification
+            const btnAdminPushNotif = document.getElementById('btnAdminPushNotif');
+            if (btnAdminPushNotif) {
+                btnAdminPushNotif.addEventListener('click', async () => {
+                    const content = document.getElementById('adminNotifContent').value.trim();
+                    if (!content) {
+                        alert("Vui lòng nhập nội dung!"); return;
+                    }
+                    if (!confirm("Bạn có chắc muốn gửi thông báo này tới toàn bộ người dùng?")) return;
+
+                    const originalText = btnAdminPushNotif.textContent;
+                    btnAdminPushNotif.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...';
+                    btnAdminPushNotif.disabled = true;
+
+                    try {
+                        const res = await fetch(`${API_URL}/admin.php`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'push_notification', admin_id: adminUser.id, message: content })
+                        });
+                        const data = await res.json();
+                        if (data.status === 'success') {
+                            alert("Đã gửi thông báo thành công tới " + data.count + " người dùng!");
+                            document.getElementById('adminNotifContent').value = '';
+                        } else {
+                            alert(data.message || "Gặp lỗi khi gửi");
+                        }
+                    } catch (e) {
+                        alert("Lỗi kết nối máy chủ!");
+                    } finally {
+                        btnAdminPushNotif.textContent = originalText;
+                        btnAdminPushNotif.disabled = false;
+                    }
+                });
+            }
+
+            // Handle Add Category Form
+            document.getElementById('addCategoryForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('catName').value;
+                const slug = document.getElementById('catSlug').value;
+                const icon = document.getElementById('catIcon').value;
+
+                const res = await fetch(`${API_URL}/admin.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'add_category', admin_id: adminUser.id, name, slug, icon })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    document.getElementById('addCategoryForm').reset();
+                    loadCategories();
+                } else alert(data.message);
+            });
+        });
+    </script>
+</body>
+
+</html>
